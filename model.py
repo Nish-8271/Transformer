@@ -43,5 +43,35 @@ class PositionalEncoding(nn.Module):
 
     def forward(self,x):
         x= x+ (self.pe[:,:x.shape[1],:]).requires_grad_(False) #requires_grad_(False)->Means it is not a learnable parameter
-        return sef.dropout(x)
+        return self.dropout(x)
+
+
+## Layer Normalization
+
+class LayerNormalization(nn.Module):
+
+    def __init__(self,eps:float= 10**-6)-> None:
+        super().__init__()
+        self.eps = eps
+        self.alpha = nn.Parameter(torch.ones(1)) #Multiplied
+        self.bias= nn.Parameter(torch.zeros(1)) #Added
+
+    def forward(self,x):
+        mean=x.mean(-1,keepdim=True)
+        std=x.std(-1,keepdim=True)
+        return self.alpha*(x-mean)/(std+self.eps)+self.bias
     
+
+## Feed Forward Block
+
+class FeedForwardBlock(nn.Module):
+    
+    def __init__(self,d_model: int, d_ff: int, dropout: float)-> None:
+        super().__init__()
+        self.linear_1= nn.Linear(d_model,d_ff) # W1 and b1
+        self.dropout= nn.Dropout(dropout)
+        self.linear_2= nn.Linear(d_ff,d_model) # W2 and b2
+
+    def forward(self,x):
+        #(Batch ,seq_len,d_model) --> (Batch , Seq_len ,d_ff) --> (Batch,seq_len,d_model)
+         return self.linear_2(self.dropout(torch.relu(self.linear_1(x))))
